@@ -1,0 +1,35 @@
+name: 更新菜价数据
+
+on:
+  schedule:
+    # 每天0点、6点、12点、18点自动更新
+    - cron: '0 0,6,12,18 * * *'
+  workflow_dispatch:
+    # 也可以在GitHub上手动触发
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: 获取最新批发价格
+        run: |
+          python3 fetch_prices.py --json -o data.json
+
+      - name: 提交更新
+        run: |
+          git config user.name "价格机器人"
+          git config user.email "bot@tj-veg-prices.local"
+          git add data.json
+          # 如果data.json有变化就提交，否则跳过
+          git diff --quiet && git diff --staged --quiet || \
+            git commit -m "🔄 更新菜价 $(date '+%Y-%m-%d %H:%M' --utc)"
+          git push
